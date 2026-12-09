@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Symulator VLAN 802.1Q i Generator Router-on-a-Stick (INF.02)</title>
+<meta name="description" content="Wizualny konfigurator VLAN 802.1Q dla 8-portowego przelacznika z walidatorem bledow egzaminacyjnych oraz generator konfiguracji CLI Cisco i Router-on-a-Stick.">
+<meta name="theme-color" content="#0d1117">
+<style>
+:root{
+  --bg:#0d1117;--panel:#151b24;--panel2:#1b2330;--line:#27313f;
+  --text:#e6edf3;--muted:#8b98a9;--accent:#f5a524;--ink:#1a1204;
+  --ok:#3fb68b;--err:#ff6b6b;--blue:#4aa3ff;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.55;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent);font-family:var(--mono)}
+h2{font-size:1.1rem;margin:0 0 14px}
+h3{font-size:.9rem;margin:18px 0 10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+h3:first-child{margin-top:0}
+.lead{margin:0;color:var(--muted);max-width:68ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.tabs{display:flex;gap:8px;margin-top:22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{flex:1;min-width:220px;background:transparent;color:var(--muted);border:none;border-bottom:2px solid transparent;
+  padding:12px 10px;cursor:pointer;font:700 .92rem var(--sans);min-height:44px}
+.tab[aria-selected="true"]{color:var(--text);border-color:var(--accent)}
+.tab:hover{color:var(--text)}
+.panel{background:var(--panel);border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:20px}
+
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);margin-bottom:14px}
+.legend b{color:var(--text)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.matrix{border-collapse:collapse;width:100%;min-width:640px}
+table.matrix th, table.matrix td{padding:8px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+table.matrix th{background:var(--panel2);font-size:.78rem;color:var(--muted);font-weight:700}
+table.matrix td:first-child, table.matrix th:first-child{text-align:left;position:sticky;left:0;background:var(--panel2);min-width:140px}
+table.matrix tr:last-child td{border-bottom:none}
+table.matrix td:last-child, table.matrix th:last-child{border-right:none}
+.vname{font-weight:700;font-size:.85rem}
+.vid{color:var(--muted);font-size:.74rem}
+select.cell{width:46px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;
+  padding:6px 2px;font:700 .82rem var(--mono);text-align:center;cursor:pointer}
+select.cell[data-state="U"]{color:var(--ok);border-color:var(--ok)}
+select.cell[data-state="T"]{color:var(--blue);border-color:var(--blue)}
+select.pvid{width:60px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;
+  padding:6px 2px;font:700 .8rem var(--mono);text-align:center;cursor:pointer}
+.pvidrow th{background:var(--panel);color:var(--text)}
+
+.btn{min-height:48px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--ink);
+  cursor:pointer;font:700 .92rem var(--sans);padding:0 18px;margin-top:16px}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+
+.results{margin-top:16px}
+.issue{display:flex;gap:10px;padding:12px 14px;border-radius:8px;margin-top:10px;font-size:.88rem;align-items:flex-start}
+.issue.error{background:rgba(255,107,107,.08);border-left:3px solid var(--err);color:#ffb3b3}
+.issue.warn{background:rgba(245,165,36,.08);border-left:3px solid var(--accent);color:#f0d9a8}
+.issue.ok{background:rgba(63,182,139,.08);border-left:3px solid var(--ok);color:#9eeccb}
+.issue b{flex:none}
+
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+legend{padding:0 8px;color:var(--muted);font-size:.85rem}
+.vlan-row{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px;margin-top:10px;align-items:end}
+.vlan-row:first-of-type{margin-top:0}
+label.l{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+input[type=text]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:11px 12px;font:600 .9rem var(--mono);min-height:44px}
+.vidbadge{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:44px;
+  display:flex;align-items:center;justify-content:center;font:700 .9rem var(--mono);color:var(--accent)}
+
+.detected{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:4px;font-size:.86rem}
+.detected div{margin-top:4px}
+.detected div:first-child{margin-top:0}
+.detected b{color:var(--text)}
+
+.err{display:none;margin-top:12px;padding:10px 14px;border-left:3px solid var(--err);background:rgba(255,107,107,.08);
+  color:#ffb3b3;border-radius:6px;font-size:.86rem}
+.err.show{display:block}
+.cmdbox{display:flex;gap:10px;margin-top:10px;align-items:stretch}
+pre{flex:1;min-width:0;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  font:600 .82rem/1.55 var(--mono);overflow-x:auto;white-space:pre;max-height:360px}
+.copy{min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  cursor:pointer;font:600 .84rem var(--sans);padding:0 16px;white-space:nowrap;align-self:flex-start}
+.copy:hover{border-color:var(--muted)}
+.copy.copied{border-color:var(--ok);color:var(--ok)}
+.copy:disabled{opacity:.4;cursor:not-allowed}
+.subhead{font-size:.88rem;color:var(--text);font-weight:700;margin:18px 0 6px}
+.subhead:first-of-type{margin-top:10px}
+
+footer{margin-top:26px;border-left:3px solid var(--blue);background:var(--panel);border-radius:12px;padding:18px 20px}
+footer h3{margin:0 0 8px;text-transform:none;letter-spacing:0;color:var(--text);font-size:1rem}
+footer p{margin:0 0 14px;max-width:72ch;font-size:.92rem;color:#c3cdd9}
+.back{display:inline-block;text-decoration:none;background:var(--accent);color:var(--ink);font-weight:700;
+  padding:13px 20px;border-radius:8px;min-height:46px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>VLAN</span>Lab: symulator 802.1Q i Router-on-a-Stick</h1>
+    <p class="lead">Skonfiguruj porty przełącznika wizualnie, sprawdź się walidatorem typowych błędów egzaminacyjnych, a potem wygeneruj gotową konfigurację CLI dla przełącznika i routera.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Narzędzia VLAN">
+    <button class="tab" role="tab" id="tab-switch" aria-selected="true" aria-controls="p-switch" type="button">Konfigurator przełącznika</button>
+    <button class="tab" role="tab" id="tab-cli" aria-selected="false" aria-controls="p-cli" type="button">Generator CLI</button>
+  </div>
+
+  <section class="panel" id="p-switch" role="tabpanel" aria-labelledby="tab-switch">
+    <h2>Wizualny konfigurator 8 portów (styl TP-Link Easy Smart)</h2>
+    <div class="legend">
+      <span><b>U</b> = Untagged (port dostępowy, członek jednego VLAN-u)</span>
+      <span><b>T</b> = Tagged (port trunk, przenosi wiele VLAN-ów)</span>
+      <span><b>-</b> = Not Member (port nie należy do tego VLAN-u)</span>
+    </div>
+
+    <div class="tablewrap">
+      <table class="matrix" id="matrixTable"></table>
+    </div>
+
+    <button class="btn" id="validateBtn" type="button">Sprawdź poprawność konfiguracji VLAN</button>
+    <div class="results" id="results"></div>
+  </section>
+
+  <section class="panel" id="p-cli" role="tabpanel" aria-labelledby="tab-cli" hidden>
+    <h2>Generator konfiguracji CLI</h2>
+
+    <h3>VLAN-y i podsieci</h3>
+    <div id="vlanRows"></div>
+
+    <h3>Interfejsy</h3>
+    <div class="vlan-row" style="grid-template-columns:1fr 1fr">
+      <div>
+        <label class="l" for="switchTrunkNote">Nazewnictwo portów przełącznika</label>
+        <div class="vidbadge" id="switchTrunkNote" style="justify-content:flex-start">FastEthernet0/1 ... FastEthernet0/8</div>
+      </div>
+      <div>
+        <label class="l" for="routerIface">Interfejs fizyczny routera</label>
+        <input type="text" id="routerIface" value="GigabitEthernet0/0" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <h3>Wykryte na podstawie Zakładki 1</h3>
+    <div class="detected" id="detectedBox"></div>
+
+    <div class="err" id="cliErr" role="alert"></div>
+
+    <div class="subhead">Konfiguracja przełącznika (Cisco IOS)</div>
+    <div class="cmdbox">
+      <pre id="switchCli"></pre>
+      <button class="copy" id="switchCopy" type="button">Kopiuj komendy</button>
+    </div>
+
+    <div class="subhead">Konfiguracja routera (Router-on-a-Stick)</div>
+    <div class="cmdbox">
+      <pre id="routerCli"></pre>
+      <button class="copy" id="routerCopy" type="button">Kopiuj komendy</button>
+    </div>
+  </section>
+
+  <footer>
+    <h3>Access (Untagged) a Trunk (Tagged) - najkrócej jak się da</h3>
+    <p><b>Port Access (Untagged)</b> należy do dokładnie jednego VLAN-u i nie dodaje żadnego znacznika do ramek — podłącza się do niego zwykłe urządzenia końcowe (komputery, drukarki), które nie wiedzą nic o VLAN-ach. <b>Port Trunk (Tagged)</b> przenosi ruch wielu VLAN-ów jednocześnie, dodając do każdej ramki znacznik 802.1Q z numerem VLAN-u — łączy się nim przełączniki między sobą oraz przełącznik z routerem (Router-on-a-Stick), który na podstawie znacznika rozdziela ruch na odpowiednie podinterfejsy.</p>
+    <a class="back" href="https://blogspot.com" rel="noopener">Wróć na mojego bloga</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var byId = function(id){ return document.getElementById(id); };
+  var PORT_COUNT = 8;
+  var DIGITS = '0123456789';
+
+  var VLANS = [
+    { id: 10, name: 'Admin' },
+    { id: 20, name: 'Pracownicy' },
+    { id: 30, name: 'Goscie' }
+  ];
+
+  function defaultPortState(untaggedVlan, tagAll){
+    var state = {};
+    VLANS.forEach(function(v){ state[v.id] = tagAll ? 'T' : (v.id === untaggedVlan ? 'U' : '-'); });
+    return state;
+  }
+
+  var switchPorts = [
+    { vlanState: defaultPortState(10, false), pvid: 10 },
+    { vlanState: defaultPortState(10, false), pvid: 10 },
+    { vlanState: defaultPortState(20, false), pvid: 20 },
+    { vlanState: defaultPortState(20, false), pvid: 20 },
+    { vlanState: defaultPortState(20, false), pvid: 20 },
+    { vlanState: defaultPortState(30, false), pvid: 30 },
+    { vlanState: defaultPortState(30, false), pvid: 30 },
+    { vlanState: defaultPortState(null, true), pvid: 1 }
+  ];
+
+  function allCharsAllowed(str, allowed){
+    for (var i = 0; i < str.length; i++){
+      if (allowed.indexOf(str.charAt(i)) === -1) return false;
+    }
+    return true;
+  }
+  function isAllDigits(str){ return str.length > 0 && allCharsAllowed(str, DIGITS); }
+
+  function validateIp(ip){
+    var parts = ip.split('.');
+    if (parts.length !== 4) return 'Adres IP musi mieć 4 oktety oddzielone kropkami.';
+    for (var i = 0; i < 4; i++){
+      if (!isAllDigits(parts[i])) return 'Każdy oktet adresu IP musi być liczbą.';
+      var n = parseInt(parts[i], 10);
+      if (n < 0 || n > 255) return 'Każdy oktet musi być z zakresu 0-255.';
+    }
+    return '';
+  }
+  function validateCidr(str){
+    var parts = str.split('/');
+    if (parts.length !== 2) return 'Podaj podsieć z maską, np. 192.168.10.0/24.';
+    var ipErr = validateIp(parts[0]);
+    if (ipErr) return ipErr;
+    if (!isAllDigits(parts[1])) return 'Maska musi być liczbą.';
+    var prefix = parseInt(parts[1], 10);
+    if (prefix < 1 || prefix > 30) return 'Maska musi być z zakresu 1-30 (potrzebujemy adresu sieci, bramy i hostów).';
+    return '';
+  }
+  function ipToInt(ip){
+    var p = ip.split('.');
+    return (parseInt(p[0], 10) * 16777216) + (parseInt(p[1], 10) * 65536) + (parseInt(p[2], 10) * 256) + parseInt(p[3], 10);
+  }
+  function intToIp(n){
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
+  function prefixToMask(prefix){
+    var mask = prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
+    return intToIp(mask);
+  }
+  function networkAndGateway(cidr){
+    var parts = cidr.split('/');
+    var prefix = parseInt(parts[1], 10);
+    var mask = prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
+    var net = (ipToInt(parts[0]) & mask) >>> 0;
+    var gateway = (net + 1) >>> 0;
+    return { network: intToIp(net), gateway: intToIp(gateway), mask: intToIp(mask) };
+  }
+
+  function copyText(text, btn){
+    function ok(){
+      var old = btn.textContent;
+      btn.textContent = 'Skopiowano';
+      btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove('copied'); }, 1300);
+    }
+    function fb(){
+      var a = document.createElement('textarea');
+      a.value = text; a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      document.body.removeChild(a);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok, fb); } else { fb(); }
+  }
+
+  /* --- zakładki --- */
+  var TABS = ['switch', 'cli'];
+  function selectTab(id){
+    TABS.forEach(function(k){
+      byId('tab-' + k).setAttribute('aria-selected', k === id ? 'true' : 'false');
+      byId('p-' + k).hidden = k !== id;
+    });
+    if (id === 'cli') updateCli();
+  }
+  TABS.forEach(function(k){
+    byId('tab-' + k).addEventListener('click', function(){ selectTab(k); });
+  });
+
+  /* ============ Macierz portow (Zakladka 1) ============ */
+  function renderMatrix(){
+    var table = byId('matrixTable');
+    table.innerHTML = '';
+
+    var headRow = document.createElement('tr');
+    var corner = document.createElement('th'); corner.textContent = 'VLAN \\ Port';
+    headRow.appendChild(corner);
+    for (var p = 1; p <= PORT_COUNT; p++){
+      var th = document.createElement('th'); th.textContent = 'Port ' + p;
+      headRow.appendChild(th);
+    }
+    table.appendChild(headRow);
+
+    VLANS.forEach(function(v){
+      var row = document.createElement('tr');
+      var th = document.createElement('td');
+      var nameEl = document.createElement('div'); nameEl.className = 'vname'; nameEl.textContent = 'VLAN ' + v.id + ' - ' + v.name;
+      th.appendChild(nameEl);
+      row.appendChild(th);
+      for (var p = 1; p <= PORT_COUNT; p++){
+        var td = document.createElement('td');
+        var sel = document.createElement('select'); sel.className = 'cell';
+        ['-', 'U', 'T'].forEach(function(opt){
+          var o = document.createElement('option'); o.value = opt; o.textContent = opt;
+          sel.appendChild(o);
+        });
+        sel.value = switchPorts[p - 1].vlanState[v.id];
+        sel.setAttribute('data-state', sel.value);
+        sel.setAttribute('data-port', p); sel.setAttribute('data-vlan', v.id);
+        sel.addEventListener('change', function(){
+          var port = parseInt(this.getAttribute('data-port'), 10);
+          var vlanId = parseInt(this.getAttribute('data-vlan'), 10);
+          switchPorts[port - 1].vlanState[vlanId] = this.value;
+          this.setAttribute('data-state', this.value);
+        });
+        td.appendChild(sel);
+        row.appendChild(td);
+      }
+      table.appendChild(row);
+    });
+
+    var pvidRow = document.createElement('tr'); pvidRow.className = 'pvidrow';
+    var pvidLabel = document.createElement('th'); pvidLabel.textContent = 'PVID';
+    pvidRow.appendChild(pvidLabel);
+    for (var p2 = 1; p2 <= PORT_COUNT; p2++){
+      var td2 = document.createElement('td');
+      var sel2 = document.createElement('select'); sel2.className = 'pvid';
+      var pvidOptions = [1].concat(VLANS.map(function(v){ return v.id; }));
+      pvidOptions.forEach(function(val){
+        var o = document.createElement('option'); o.value = val; o.textContent = val;
+        sel2.appendChild(o);
+      });
+      sel2.value = switchPorts[p2 - 1].pvid;
+      sel2.setAttribute('data-port', p2);
+      sel2.addEventListener('change', function(){
+        var port = parseInt(this.getAttribute('data-port'), 10);
+        switchPorts[port - 1].pvid = parseInt(this.value, 10);
+      });
+      td2.appendChild(sel2);
+      pvidRow.appendChild(td2);
+    }
+    table.appendChild(pvidRow);
+  }
+
+  /* ============ Walidator bledow egzaminacyjnych ============ */
+  function validateConfig(){
+    var issues = [];
+    var trunkCount = 0;
+
+    for (var i = 0; i < PORT_COUNT; i++){
+      var port = i + 1;
+      var p = switchPorts[i];
+      var untagged = VLANS.filter(function(v){ return p.vlanState[v.id] === 'U'; });
+      var tagged = VLANS.filter(function(v){ return p.vlanState[v.id] === 'T'; });
+
+      if (untagged.length > 1){
+        issues.push({ level: 'error', text: 'Port ' + port + ': nie może być Untagged (U) w więcej niż jednym VLAN-ie jednocześnie (' + untagged.map(function(v){ return v.id; }).join(', ') + ').' });
+      }
+      if (untagged.length === 1 && p.pvid !== untagged[0].id){
+        issues.push({ level: 'error', text: 'Port ' + port + ': PVID (' + p.pvid + ') nie zgadza się z VLAN-em Untagged (' + untagged[0].id + ') — ruch bez znacznika trafi do złego VLAN-u.' });
+      }
+      if (untagged.length === 0 && tagged.length === 0){
+        issues.push({ level: 'warn', text: 'Port ' + port + ': pozostawiony jako Not Member we wszystkich VLAN-ach, z PVID ' + p.pvid + ' — nie należy do żadnego skonfigurowanego VLAN-u. Pamiętaj przypisać go przed oddaniem zadania (częsty błąd: port dostępowy pozostawiony w domyślnym VLAN 1).' });
+      }
+      if (tagged.length >= 2) trunkCount++;
+    }
+
+    if (trunkCount === 0){
+      issues.push({ level: 'error', text: 'Brak portu Trunk (co najmniej dwa VLAN-y oznaczone Tagged na jednym porcie) łączącego przełącznik z routerem — urządzenia z różnych VLAN-ów nie będą mogły komunikować się przez router (Router-on-a-Stick).' });
+    }
+
+    var box = byId('results');
+    box.innerHTML = '';
+    if (!issues.length){
+      var ok = document.createElement('div'); ok.className = 'issue ok';
+      ok.innerHTML = '<b>OK.</b> Konfiguracja wygląda poprawnie — nie wykryto typowych błędów egzaminacyjnych.';
+      box.appendChild(ok);
+      return;
+    }
+    issues.forEach(function(iss){
+      var div = document.createElement('div'); div.className = 'issue ' + iss.level;
+      var label = iss.level === 'error' ? 'Błąd.' : 'Uwaga.';
+      div.innerHTML = '<b>' + label + '</b><span>' + iss.text + '</span>';
+      box.appendChild(div);
+    });
+  }
+  byId('validateBtn').addEventListener('click', validateConfig);
+
+  /* ============ Zakladka 2: Generator CLI ============ */
+  function renderVlanRows(){
+    var box = byId('vlanRows');
+    box.innerHTML = '';
+    VLANS.forEach(function(v){
+      var row = document.createElement('div'); row.className = 'vlan-row';
+      var idBadge = document.createElement('div'); idBadge.className = 'vidbadge'; idBadge.textContent = 'VLAN ' + v.id;
+      row.appendChild(idBadge);
+
+      var nameWrap = document.createElement('div');
+      var nameLabel = document.createElement('label'); nameLabel.className = 'l'; nameLabel.textContent = 'Nazwa VLAN-u';
+      var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.value = v.name; nameInput.autocomplete = 'off'; nameInput.spellcheck = false;
+      nameInput.addEventListener('input', function(){ v.name = this.value.trim() || v.name; updateCli(); renderMatrix(); });
+      nameWrap.appendChild(nameLabel); nameWrap.appendChild(nameInput);
+      row.appendChild(nameWrap);
+
+      var subWrap = document.createElement('div');
+      var subLabel = document.createElement('label'); subLabel.className = 'l'; subLabel.textContent = 'Podsieć (CIDR)';
+      var subInput = document.createElement('input'); subInput.type = 'text'; subInput.id = 'subnet-' + v.id;
+      subInput.value = '192.168.' + v.id + '.0/24'; subInput.autocomplete = 'off'; subInput.spellcheck = false;
+      subInput.addEventListener('input', updateCli);
+      subWrap.appendChild(subLabel); subWrap.appendChild(subInput);
+      row.appendChild(subWrap);
+
+      box.appendChild(row);
+    });
+  }
+
+  function portName(n){ return 'FastEthernet0/' + n; }
+
+  function updateCli(){
+    var errEl = byId('cliErr');
+    var problems = [];
+    var subnets = {};
+
+    VLANS.forEach(function(v){
+      var val = byId('subnet-' + v.id).value.trim();
+      var cidrErr = validateCidr(val);
+      if (cidrErr) problems.push('VLAN ' + v.id + ' (' + v.name + '): ' + cidrErr);
+      else subnets[v.id] = val;
+    });
+
+    var routerIface = byId('routerIface').value.trim();
+    if (!routerIface) problems.push('Podaj nazwę interfejsu fizycznego routera.');
+
+    var accessByVlan = {};
+    VLANS.forEach(function(v){ accessByVlan[v.id] = []; });
+    var trunkPorts = [];
+    var invalidPorts = [];
+    var unconfiguredPorts = [];
+
+    for (var i = 0; i < PORT_COUNT; i++){
+      var port = i + 1;
+      var p = switchPorts[i];
+      var untagged = VLANS.filter(function(v){ return p.vlanState[v.id] === 'U'; });
+      var tagged = VLANS.filter(function(v){ return p.vlanState[v.id] === 'T'; });
+      if (untagged.length > 1){ invalidPorts.push(port); }
+      else if (tagged.length >= 2){ trunkPorts.push({ port: port, vlans: tagged.map(function(v){ return v.id; }) }); }
+      else if (untagged.length === 1){ accessByVlan[untagged[0].id].push(port); }
+      else { unconfiguredPorts.push(port); }
+    }
+
+    var detected = byId('detectedBox');
+    detected.innerHTML = '';
+    VLANS.forEach(function(v){
+      var d = document.createElement('div');
+      var ports = accessByVlan[v.id];
+      d.innerHTML = '<b>VLAN ' + v.id + ' (' + v.name + ')</b>: porty dostępowe ' + (ports.length ? ports.map(function(x){ return 'Port ' + x; }).join(', ') : 'brak');
+      detected.appendChild(d);
+    });
+    var trunkInfo = document.createElement('div');
+    trunkInfo.innerHTML = '<b>Port Trunk</b>: ' + (trunkPorts.length ? trunkPorts.map(function(t){ return 'Port ' + t.port + ' (VLAN-y ' + t.vlans.join(', ') + ')'; }).join('; ') : 'nie wykryto — wróć do Zakładki 1 i ustaw co najmniej dwa VLAN-y jako Tagged na jednym porcie.');
+    detected.appendChild(trunkInfo);
+    if (invalidPorts.length){
+      var invInfo = document.createElement('div');
+      invInfo.innerHTML = '<b>Pominięte (błędna konfiguracja)</b>: ' + invalidPorts.map(function(x){ return 'Port ' + x; }).join(', ');
+      detected.appendChild(invInfo);
+    }
+
+    if (problems.length){
+      errEl.textContent = problems[0];
+      errEl.classList.add('show');
+      byId('switchCopy').disabled = true;
+      byId('routerCopy').disabled = true;
+      byId('switchCli').textContent = 'Popraw dane powyżej.';
+      byId('routerCli').textContent = 'Popraw dane powyżej.';
+      return;
+    }
+    errEl.classList.remove('show');
+    byId('switchCopy').disabled = false;
+    byId('routerCopy').disabled = false;
+
+    /* --- CLI przelacznika --- */
+    var swLines = [];
+    VLANS.forEach(function(v){
+      swLines.push('vlan ' + v.id);
+      swLines.push(' name ' + v.name);
+    });
+    swLines.push('!');
+    VLANS.forEach(function(v){
+      accessByVlan[v.id].forEach(function(port){
+        swLines.push('interface ' + portName(port));
+        swLines.push(' switchport mode access');
+        swLines.push(' switchport access vlan ' + v.id);
+      });
+    });
+    trunkPorts.forEach(function(t){
+      swLines.push('interface ' + portName(t.port));
+      swLines.push(' switchport mode trunk');
+      swLines.push(' switchport trunk allowed vlan ' + t.vlans.join(','));
+    });
+    byId('switchCli').textContent = swLines.join('\n');
+
+    /* --- CLI routera (Router-on-a-Stick) --- */
+    var rtLines = [];
+    rtLines.push('interface ' + routerIface);
+    rtLines.push(' no shutdown');
+    VLANS.forEach(function(v){
+      var info = networkAndGateway(subnets[v.id]);
+      rtLines.push('!');
+      rtLines.push('interface ' + routerIface + '.' + v.id);
+      rtLines.push(' encapsulation dot1Q ' + v.id);
+      rtLines.push(' ip address ' + info.gateway + ' ' + info.mask);
+    });
+    byId('routerCli').textContent = rtLines.join('\n');
+  }
+
+  byId('routerIface').addEventListener('input', updateCli);
+  byId('switchCopy').addEventListener('click', function(){ copyText(byId('switchCli').textContent, this); });
+  byId('routerCopy').addEventListener('click', function(){ copyText(byId('routerCli').textContent, this); });
+
+  renderMatrix();
+  renderVlanRows();
+  validateConfig();
+  updateCli();
+})();
+</script>
+</body>
+</html>
